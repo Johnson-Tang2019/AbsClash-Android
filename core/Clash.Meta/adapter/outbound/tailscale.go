@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"reflect"
 	"runtime"
 	"strings"
 	"sync"
@@ -237,6 +238,9 @@ func (t *Tailscale) sessionForUse() *tailscaleSession {
 }
 
 func (t *Tailscale) ensureStarted(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if t.closed.Load() {
 		return errors.New("Tailscale outbound closed")
 	}
@@ -535,6 +539,7 @@ func (s *tailscaleSession) release() error {
 	defer tailscaleStateOwners.CompareAndDelete(s.option.StateDir, s)
 	return s.server.Close()
 }
+
 func (t *Tailscale) adoptSession(prior *Tailscale) {
 	if t == prior || t.closed.Load() || prior.closed.Load() || !compatibleTailscale(t.option, prior.option) {
 		return
@@ -556,9 +561,13 @@ func (t *Tailscale) adoptSession(prior *Tailscale) {
 }
 
 func compatibleTailscale(a, b TailscaleOption) bool {
-	if a.DialerForAPI != nil || b.DialerForAPI != nil || a.TunnelForAPI != nil || b.TunnelForAPI != nil {
+	if a.DialerForAPI != nil || b.DialerForAPI != nil {
 		return false
 	}
+	if (a.DialerProxy != "" || b.DialerProxy != "") && !sameTailscaleTunnel(a.TunnelForAPI, b.TunnelForAPI) {
+		return false
+	}
+	a.TunnelForAPI, b.TunnelForAPI = nil, nil
 	same := func(x, y *bool) bool {
 		return x == nil && y == nil || x != nil && y != nil && *x == *y
 	}
@@ -568,4 +577,11 @@ func compatibleTailscale(a, b TailscaleOption) bool {
 	a.AcceptRoutes, b.AcceptRoutes = nil, nil
 	a.ExitNodeAllowLANAccess, b.ExitNodeAllowLANAccess = nil, nil
 	return a == b
+}
+
+func sameTailscaleTunnel(a, b C.Tunnel) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return reflect.ValueOf(a).Comparable() && reflect.ValueOf(b).Comparable() && a == b
 }
