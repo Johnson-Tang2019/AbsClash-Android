@@ -16,7 +16,7 @@ Tailscale 出站用于访问可见设备。连接检测验证内嵌节点的链�
 
 ## 构建
 
-使用 Flutter 3.50.1、Go 1.27.0、Rust 1.99.0（含 Android ARM64 目标）、JDK 21、Android SDK 37 和 NDK 28.2.13676358。构建时从源码生成启用 `with_gvisor` 的 Android 内核。
+使用 Flutter 3.50.1、Go 1.27.0、Rust 1.99.0（含 Android ARM64 目标）、JDK 21、Android SDK 37 和 NDK 28.2.13676358。构建时从源码生成启用 `with_gvisor` 的 Android 内核。 Windows 构建时将 `ANDROID_NDK_HOME` 指向上述 NDK，并将 `LIBCLANG_PATH` 指向本机可用的 `libclang.dll` 或其所在目录，用于 Rust 绑定生成。
 
 ```sh
 flutter pub get --enforce-lockfile

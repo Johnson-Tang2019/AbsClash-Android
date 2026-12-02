@@ -31,19 +31,23 @@ Map<String, String> _trimmedPathEnvironment(BuildInput input) {
   );
 }
 
-// rquickjs runs bindgen on Android, which must load the NDK's libclang; Linux
-// NDKs before r26 keep it under lib64, later ones and every macOS NDK under lib.
+// rquickjs needs a host libclang to generate Android bindings.
 Map<String, String> _bindgenEnvironment(BuildInput input) {
   if (!input.config.buildCodeAssets ||
       input.config.code.targetOS != OS.android) {
     return const {};
+  }
+  final override = Platform.environment['LIBCLANG_PATH'];
+  if (override != null && override.isNotEmpty) {
+    return {'LIBCLANG_PATH': override};
   }
   final compiler = input.config.code.cCompiler?.compiler;
   if (compiler == null) {
     return const {};
   }
   final llvmRoot = File.fromUri(compiler).parent.parent;
-  for (final name in const ['lib', 'lib64']) {
+  final libraryDirectories = ['lib', 'lib64', if (Platform.isWindows) 'bin'];
+  for (final name in libraryDirectories) {
     final directory = Directory(
       '${llvmRoot.path}${Platform.pathSeparator}$name',
     );
@@ -52,8 +56,8 @@ Map<String, String> _bindgenEnvironment(BuildInput input) {
     }
   }
   throw StateError(
-    'No libclang under ${llvmRoot.path} (lib or lib64); the NDK Flutter '
-    'passed cannot run bindgen for rquickjs',
+    'No host libclang under ${llvmRoot.path}. Set LIBCLANG_PATH to its '
+    'directory or file to run bindgen for rquickjs.',
   );
 }
 
