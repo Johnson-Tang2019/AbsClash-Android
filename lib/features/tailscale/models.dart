@@ -165,8 +165,9 @@ class TailscaleRouteSet {
 class TailscaleSettings {
   const TailscaleSettings({this.networks = const [], this.routes = const []});
   factory TailscaleSettings.fromJson(Map<String, dynamic> json) {
-    if (json['version'] != 1)
+    if (json['version'] != 1) {
       throw const FormatException('Unsupported Tailscale settings');
+    }
     return TailscaleSettings(
       networks: _maps(json['networks']).map(TailscaleNetwork.fromJson).toList(),
       routes: _maps(json['routes']).map(TailscaleRouteSet.fromJson).toList(),

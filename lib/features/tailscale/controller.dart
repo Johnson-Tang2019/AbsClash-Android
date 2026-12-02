@@ -223,8 +223,9 @@ class TailscaleController extends Notifier<TailscaleViewState> {
   Future<void> selectNetwork(String name) async {
     if (_acting ||
         state.selectedName == name ||
-        !state.networks.any((item) => item.name == name))
+        !state.networks.any((item) => item.name == name)) {
       return;
+    }
     _generation++;
     _checkedRoutes = null;
     state = state.copyWith(
@@ -241,8 +242,9 @@ class TailscaleController extends Notifier<TailscaleViewState> {
     _acting = true;
     try {
       await _refreshing;
-      if (!_ready)
+      if (!_ready) {
         throw StateError('A connected core and an active profile are required');
+      }
       state = state.copyWith(busyAction: action);
       return await operation();
     } finally {
@@ -282,9 +284,13 @@ class TailscaleController extends Notifier<TailscaleViewState> {
   Future<String?> login() => _run('login', () async {
     final name = state.selectedName;
     if (name == null) throw StateError('Select a Tailscale network first');
+    final generation = _generation;
     await _service.core.loginTailscale(name);
     final status = await _service.status(name);
-    return status.state == 'NeedsLogin' ? status.authUrl : null;
+    if (generation != _generation || state.selectedName != name) return null;
+    return status.state == 'NeedsLogin' && status.authUrl.isNotEmpty
+        ? status.authUrl
+        : null;
   });
 
   Future<void> logout() => _run('logout', () async {
@@ -304,8 +310,9 @@ class TailscaleController extends Notifier<TailscaleViewState> {
 
   Future<void> setEnabled(bool enabled) => _run('toggle', () async {
     final network = state.selectedNetwork;
-    if (network == null || !network.managed || network.enabled == enabled)
+    if (network == null || !network.managed || network.enabled == enabled) {
       return;
+    }
     await _changeNetwork(network.name, network.withEnabled(enabled));
   });
 
@@ -328,10 +335,7 @@ class TailscaleController extends Notifier<TailscaleViewState> {
       TailscaleSettings(
         networks: [
           for (final item in settings.networks)
-            if (item.name != name)
-              item
-            else if (replacement != null)
-              replacement,
+            if (item.name != name) item else ?replacement,
         ],
         routes: settings.routes
             .where((item) => enabled || item.name != name)
@@ -350,17 +354,20 @@ class TailscaleController extends Notifier<TailscaleViewState> {
         state.statusStale ||
         status?.state != 'Running' ||
         state.probes[ip]?.busy == true ||
-        !status!.peers.any((peer) => peer.addresses.contains(ip)))
+        !status!.peers.any((peer) => peer.addresses.contains(ip))) {
       return;
+    }
     final generation = _generation;
     _setProbe(ip, const TailscaleProbeState(busy: true));
     try {
       final result = await _service.probe(name, ip);
-      if (generation == _generation)
+      if (generation == _generation) {
         _setProbe(ip, TailscaleProbeState(result: result));
+      }
     } catch (error) {
-      if (generation == _generation)
+      if (generation == _generation) {
         _setProbe(ip, TailscaleProbeState(error: error.toString()));
+      }
     }
   }
 
