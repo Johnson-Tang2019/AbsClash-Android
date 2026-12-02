@@ -45,7 +45,6 @@ class Navigation implements NavigationPort {
         glyph: AppGlyphs.tailscale,
         label: PageLabel.tailscale,
         builder: (_) => const TailscaleView(),
-        modes: [NavigationItemMode.mobile],
       ),
       NavigationItem(
         glyph: AppGlyphs.resources,

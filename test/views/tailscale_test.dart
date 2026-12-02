@@ -387,6 +387,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('each visible address can be checked independently', (
+    tester,
+  ) async {
+    const ipv6 = 'fd7a:115c:a1e0::2';
+    final state = _connectedState(
+      peers: [
+        const TailscaleDevice(
+          id: 'dual-stack',
+          name: 'Dual stack',
+          addresses: ['100.64.0.2', ipv6],
+        ),
+      ],
+    );
+    final fake = FakeTailscaleController(state);
+    await pumpTailscalePreview(tester, controller: fake);
+    final button = find.byKey(const ValueKey('tailscale-probe-$ipv6'));
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(fake.calls, contains('probe:$ipv6'));
+    expect(fake.calls, isNot(contains('probe:100.64.0.2')));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('probe exception restores the per-device retry action', (
     tester,
   ) async {

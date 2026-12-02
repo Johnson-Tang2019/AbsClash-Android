@@ -10,7 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'shared.dart';
 
-class TailscaleDeviceCard extends ConsumerWidget {
+class TailscaleDeviceCard extends StatelessWidget {
   final TailscaleDevice device;
   final bool canProbe;
   final bool statusStale;
@@ -23,39 +23,15 @@ class TailscaleDeviceCard extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.appLocalizations;
     final colors = context.colorScheme;
     final ip = device.addresses.firstOrNull;
-    final probe = ref.watch(
-      tailscaleControllerProvider.select((state) => state.probes[ip]),
-    );
-    final busy = probe?.busy == true;
-    final stale = statusStale || probe?.stale == true;
-    final result = probe?.result;
-    final connectionType = result?.connectionType.toLowerCase();
-    final (connectionLabel, connectionColor) = switch (connectionType) {
-      _ when stale => (l10n.unknown, colors.onSurfaceVariant),
-      _ when result == null => (
-        l10n.tailscaleNotTested,
-        colors.onSurfaceVariant,
-      ),
-      _ when !result.reachable => (l10n.tailscaleProbeFailed, colors.error),
-      'direct' => (l10n.tailscaleDirect, colors.success),
-      'relay' || 'derp' => (l10n.tailscaleRelay, colors.warning),
-      'peer-relay' ||
-      'peerrelay' ||
-      'peer_relay' => (l10n.tailscalePeerRelay, colors.warning),
-      _ => (l10n.unknown, colors.onSurfaceVariant),
-    };
     final hostName = device.hostName.isNotEmpty
         ? device.hostName
         : device.name.isNotEmpty
         ? device.name
         : ip ?? l10n.unknown;
-    final error =
-        probe?.error ??
-        (result?.error.isNotEmpty == true ? result!.error : null);
     return Card(
       radius: AppCorner.xl,
       padding: const EdgeInsets.all(20),
@@ -110,83 +86,140 @@ class TailscaleDeviceCard extends ConsumerWidget {
                   .of(context)
                   .copyWith(color: colors.onSurfaceVariant),
             ),
-          TailscaleAddresses(addresses: device.addresses),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            runSpacing: 12,
-            spacing: 16,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  GlyphIcon(
-                    connectionType == 'direct' && !stale
-                        ? AppGlyphs.link
-                        : AppGlyphs.connections,
-                    size: 18,
-                    color: connectionColor,
-                  ),
+          if (device.addresses.isEmpty)
+            const TailscaleAddresses(addresses: [])
+          else
+            for (final ip in device.addresses)
+              _DeviceAddress(
+                ip: ip,
+                canProbe: canProbe,
+                statusStale: statusStale,
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DeviceAddress extends ConsumerWidget {
+  const _DeviceAddress({
+    required this.ip,
+    required this.canProbe,
+    required this.statusStale,
+  });
+
+  final String ip;
+  final bool canProbe;
+  final bool statusStale;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.appLocalizations;
+    final colors = context.colorScheme;
+    final probe = ref.watch(
+      tailscaleControllerProvider.select((state) => state.probes[ip]),
+    );
+    final busy = probe?.busy == true;
+    final stale = statusStale || probe?.stale == true;
+    final result = probe?.result;
+    final connectionType = result?.connectionType.toLowerCase();
+    final (connectionLabel, connectionColor) = switch (connectionType) {
+      _ when stale => (l10n.unknown, colors.onSurfaceVariant),
+      _ when result == null => (
+        l10n.tailscaleNotTested,
+        colors.onSurfaceVariant,
+      ),
+      _ when !result.reachable => (l10n.tailscaleProbeFailed, colors.error),
+      'direct' => (l10n.tailscaleDirect, colors.success),
+      'relay' || 'derp' => (l10n.tailscaleRelay, colors.warning),
+      'peer-relay' ||
+      'peerrelay' ||
+      'peer_relay' => (l10n.tailscalePeerRelay, colors.warning),
+      _ => (l10n.unknown, colors.onSurfaceVariant),
+    };
+    final error =
+        probe?.error ??
+        (result?.error.isNotEmpty == true ? result!.error : null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        TailscaleAddresses(addresses: [ip]),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          runSpacing: 12,
+          spacing: 16,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                GlyphIcon(
+                  connectionType == 'direct' && !stale
+                      ? AppGlyphs.link
+                      : AppGlyphs.connections,
+                  size: 18,
+                  color: connectionColor,
+                ),
+                Text(
+                  connectionLabel,
+                  style: AppTextStyle.subheadline
+                      .of(context, emphasized: true)
+                      .copyWith(color: connectionColor),
+                ),
+                if (result?.latencyMs != null && !stale && result!.reachable)
                   Text(
-                    connectionLabel,
-                    style: AppTextStyle.subheadline
-                        .of(context, emphasized: true)
-                        .copyWith(color: connectionColor),
+                    '${result.latencyMs!.toStringAsFixed(0)} ms',
+                    style: AppTextStyle.footnote.of(context),
                   ),
-                  if (result?.latencyMs != null && !stale && result!.reachable)
-                    Text(
-                      '${result.latencyMs!.toStringAsFixed(0)} ms',
-                      style: AppTextStyle.footnote.of(context),
-                    ),
-                ],
-              ),
-              TonalButton(
-                key: ValueKey('tailscale-probe-$ip'),
-                size: TonalButtonSize.compact,
-                glyph: busy ? null : AppGlyphs.speed,
-                label: busy
-                    ? l10n.tailscaleDetecting
-                    : l10n.tailscaleDetectConnection,
-                onPressed: !canProbe || busy || ip == null
-                    ? null
-                    : () => unawaited(_probe(ref, ip)),
-              ),
-            ],
-          ),
-          if (busy) const RepaintBoundary(child: ActivityIndicator(size: 18)),
-          if (result != null) ...[
-            if (!stale && result.relay.isNotEmpty)
-              Text(
-                l10n.tailscaleRelayRegion(result.relay),
-                style: AppTextStyle.footnote
-                    .of(context)
-                    .copyWith(color: colors.onSurfaceVariant),
-              ),
+              ],
+            ),
+            TonalButton(
+              key: ValueKey('tailscale-probe-$ip'),
+              size: TonalButtonSize.compact,
+              glyph: busy ? null : AppGlyphs.speed,
+              label: busy
+                  ? l10n.tailscaleDetecting
+                  : l10n.tailscaleDetectConnection,
+              onPressed: !canProbe || busy
+                  ? null
+                  : () => unawaited(_probe(ref, ip)),
+            ),
+          ],
+        ),
+        if (busy) const RepaintBoundary(child: ActivityIndicator(size: 18)),
+        if (result != null) ...[
+          if (!stale && result.relay.isNotEmpty)
             Text(
-              l10n.tailscaleLastChecked(result.checkedAt.showTime),
-              style: AppTextStyle.caption1
+              l10n.tailscaleRelayRegion(result.relay),
+              style: AppTextStyle.footnote
                   .of(context)
                   .copyWith(color: colors.onSurfaceVariant),
             ),
-            if (stale)
-              Text(
-                l10n.tailscaleProbeStale,
-                style: AppTextStyle.footnote
-                    .of(context)
-                    .copyWith(color: colors.onSurfaceVariant),
-              ),
-          ],
-          if (error != null)
+          Text(
+            l10n.tailscaleLastChecked(result.checkedAt.showTime),
+            style: AppTextStyle.caption1
+                .of(context)
+                .copyWith(color: colors.onSurfaceVariant),
+          ),
+          if (stale)
             Text(
-              error,
+              l10n.tailscaleProbeStale,
               style: AppTextStyle.footnote
                   .of(context)
-                  .copyWith(color: colors.error),
+                  .copyWith(color: colors.onSurfaceVariant),
             ),
         ],
-      ),
+        if (error != null)
+          Text(
+            error,
+            style: AppTextStyle.footnote
+                .of(context)
+                .copyWith(color: colors.error),
+          ),
+      ],
     );
   }
 
