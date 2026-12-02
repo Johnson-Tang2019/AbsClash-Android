@@ -56,7 +56,7 @@ Iterable<File> _dartFilesIn(String root) sync* {
   for (final entity in directory.listSync(recursive: true)) {
     if (entity is File &&
         entity.path.endsWith('.dart') &&
-        !entity.path.contains('/generated/')) {
+        !entity.path.split(Platform.pathSeparator).contains('generated')) {
       yield entity;
     }
   }
@@ -85,7 +85,7 @@ void main() {
 
     for (final root in ['lib/common', 'lib/enum', 'lib/models']) {
       for (final file in _dartFilesIn(root)) {
-        final relative = p.relative(file.path);
+        final relative = p.split(p.relative(file.path)).join('/');
         if (_platformModules.contains(relative)) {
           continue;
         }
@@ -143,7 +143,7 @@ void main() {
         "import 'package:fl_clash/manager/manager.dart';",
       )) {
         offenders.add(
-          '${p.relative(file.path)} — import the one manager it needs, not the '
+          '${p.split(p.relative(file.path)).join('/')} — import the one manager it needs, not the '
           'barrel that reaches every platform manager',
         );
       }

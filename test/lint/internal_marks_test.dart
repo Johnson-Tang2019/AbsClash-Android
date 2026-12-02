@@ -60,6 +60,8 @@ String? _kind(String word) {
 bool _skipped(String path) =>
     path == _self ||
     path.contains('/vendor/') ||
+    path.startsWith('core/Clash.Meta/') ||
+    path.startsWith('plugins/prism_ui/') ||
     path.endsWith('.lock') ||
     path.endsWith('.g.dart') ||
     path.endsWith('.freezed.dart') ||

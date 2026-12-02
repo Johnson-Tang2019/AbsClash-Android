@@ -26,11 +26,11 @@ const _loginUrl = 'https://login.example.com/a/fixture';
 const _network = TailscaleNetwork(
   name: 'Tailscale',
   managed: true,
-  hostname: 'flclash-demo',
+  hostname: 'absclash-demo',
 );
 const _self = TailscaleDevice(
   id: 'self',
-  hostName: 'FlClash · Demo',
+  hostName: 'AbsClash · Demo',
   addresses: ['100.64.0.1'],
   online: true,
 );
