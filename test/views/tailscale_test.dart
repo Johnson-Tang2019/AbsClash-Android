@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/tailscale/tailscale.dart';
 import 'package:fl_clash/models/models.dart';
@@ -211,7 +212,7 @@ Future<ProviderContainer> pumpTailscalePreview(
   container.read(currentPageLabelProvider.notifier).value = PageLabel.tailscale;
   final theme = ThemeData(
     colorScheme: seededColorScheme(
-      seedColor: const Color(0xFF007AFF),
+      seedColor: const Color(defaultPrimaryColor),
       brightness: brightness,
     ),
     fontFamily: _previewFont.isEmpty ? null : 'TailscalePreview',

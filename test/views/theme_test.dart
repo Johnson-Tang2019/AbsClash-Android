@@ -88,7 +88,7 @@ void main() {
           .update((_) => defaultThemeProps);
       await pumpThemeView(tester);
 
-      expect(readTheme().primaryColor, 0xFF007AFF);
+      expect(readTheme().primaryColor, 0xFFFF2D55);
       for (final color in defaultPrimaryColors) {
         expect(swatch(color), findsOneWidget);
       }

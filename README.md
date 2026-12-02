@@ -2,7 +2,7 @@
 
 AbsClash 的独立 Android 版。APK、应用数据、签名和 GitHub 更新渠道独立于 [AbsClash 桌面版](https://github.com/Johnson-Tang2019/AbsClash)。
 
-Android 包名为 `io.github.johnson_tang2019.absclash.android`，发布目标为 `arm64-v8a`。仪表盘、配置、Tailscale 和工具位于底部导航。工具中保留代理页面，HTTP 捕获开启时可从底部导航打开请求页面。
+Android 包名为 `io.github.johnson_tang2019.absclash.android`，发布目标为 `arm64-v8a`。仪表盘、配置、Tailscale 和工具位于底部导航。默认使用 FlClash 粉色主题，浅色和深色跟随系统。工具中保留代理页面，HTTP 捕获开启时可从底部导航打开请求页面。
 
 ## Tailscale
 
