@@ -39,7 +39,7 @@ Map<String, String> _bindgenEnvironment(BuildInput input) {
   }
   final override = Platform.environment['LIBCLANG_PATH'];
   if (override != null && override.isNotEmpty) {
-    return {'LIBCLANG_PATH': override};
+    return _libclangEnvironment(override);
   }
   final compiler = input.config.code.cCompiler?.compiler;
   if (compiler == null) {
@@ -52,13 +52,22 @@ Map<String, String> _bindgenEnvironment(BuildInput input) {
       '${llvmRoot.path}${Platform.pathSeparator}$name',
     );
     if (directory.existsSync() && directory.listSync().any(_isLibclang)) {
-      return {'LIBCLANG_PATH': directory.path};
+      return _libclangEnvironment(directory.path);
     }
   }
   throw StateError(
     'No host libclang under ${llvmRoot.path}. Set LIBCLANG_PATH to its '
     'directory or file to run bindgen for rquickjs.',
   );
+}
+
+Map<String, String> _libclangEnvironment(String path) {
+  if (!Platform.isWindows) return {'LIBCLANG_PATH': path};
+  final directory = File(path).existsSync() ? File(path).parent.path : path;
+  return {
+    'LIBCLANG_PATH': path,
+    'PATH': '$directory;${Platform.environment['PATH'] ?? ''}',
+  };
 }
 
 bool _isLibclang(FileSystemEntity entity) {
