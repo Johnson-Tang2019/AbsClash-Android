@@ -4,6 +4,7 @@ import android.app.Notification.FOREGROUND_SERVICE_IMMEDIATE
 import android.app.Service
 import android.app.Service.STOP_FOREGROUND_REMOVE
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
@@ -11,6 +12,7 @@ import androidx.core.content.getSystemService
 import com.follow.clash.common.Components
 import com.follow.clash.common.GlobalState
 import com.follow.clash.common.QuickAction
+import com.follow.clash.common.R as CommonR
 import com.follow.clash.common.ensureNotificationChannel
 import com.follow.clash.common.quickIntent
 import com.follow.clash.common.receiveBroadcastFlow
@@ -95,8 +97,10 @@ internal class NotificationModule(
             service,
             GlobalState.NOTIFICATION_CHANNEL,
         ).apply {
-            setSmallIcon(R.drawable.ic_service)
-            setContentTitle("FlClash")
+            setSmallIcon(R.drawable.ic)
+            setColor(service.getColor(CommonR.color.absclash_pink))
+            setLargeIcon(BitmapFactory.decodeResource(service.resources, R.drawable.absclash_notification))
+            setContentTitle(service.getString(CommonR.string.app_name))
             setContentIntent(intent.toPendingIntent)
             setPriority(NotificationCompat.PRIORITY_LOW)
             setCategory(NotificationCompat.CATEGORY_SERVICE)

@@ -1,7 +1,7 @@
 name: fl_clash
 description: AbsClash for Android, based on FlClash and Mihomo.
 publish_to: 'none'
-version: 1.0.2+2026122901
+version: 1.0.3+2026122902
 environment:
   sdk: '>=3.10.0 <4.0.0'
   flutter: '>=3.50.0'
@@ -78,7 +78,7 @@ flutter:
   assets:
     - assets/data/
     - assets/fonts/
-    - assets/images/
+    - assets/images/icon.png
     - assets/images/avatar/
     - assets/images/services/
     - core/Clash.Meta/component/ca/ca-certificates.crt
