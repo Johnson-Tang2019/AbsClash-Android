@@ -257,6 +257,33 @@ void main() {
         expect(await upgrade('standard', 2), LiquidGlassMode.standard);
       });
 
+      test(
+        'updates the pink preset while preserving other selections',
+        () async {
+          for (final selected in [0xFFFF2D55, 0xFF123456, null]) {
+            final configMap = _createConfigMap();
+            (configMap['themeProps']! as Map<String, Object?>)
+              ..['primaryColor'] = selected
+              ..['primaryColors'] = [
+                0xFFFF2D55,
+                defaultPrimaryColor,
+                0xFF123456,
+              ];
+            final store = _FakeMigrationStore(
+              configMap: configMap,
+              version: Migration.currentVersion,
+              upgradeVersion: 5,
+            );
+            final theme = (await Migration(store: store).run()).themeProps;
+            expect(
+              theme.primaryColor,
+              selected == 0xFFFF2D55 ? defaultPrimaryColor : selected,
+            );
+            expect(theme.primaryColors, [defaultPrimaryColor, 0xFF123456]);
+          }
+        },
+      );
+
       test('moves presets picked before to the current system colors, '
           'once', () async {
         Future<ThemeProps> upgrade(int from) async {

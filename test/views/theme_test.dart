@@ -82,13 +82,13 @@ void main() {
           widget is Semantics && widget.properties.label == Color(color).hex,
     );
 
-    testWidgets('starts on blue among the system colors', (tester) async {
+    testWidgets('starts on the pink from the app icon', (tester) async {
       container
           .read(themeSettingProvider.notifier)
           .update((_) => defaultThemeProps);
       await pumpThemeView(tester);
 
-      expect(readTheme().primaryColor, 0xFFFF2D55);
+      expect(readTheme().primaryColor, 0xFFF276A3);
       for (final color in defaultPrimaryColors) {
         expect(swatch(color), findsOneWidget);
       }

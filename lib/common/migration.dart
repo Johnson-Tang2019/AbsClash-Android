@@ -91,7 +91,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 5;
+  static const upgradeVersion = 6;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _resetThemeColors,
@@ -99,6 +99,7 @@ class Migration {
     3: _followSystemColors,
     4: _turnOffSidebarBlur,
     5: _fixFormerDefaultHosts,
+    6: _updatePinkPreset,
   };
 
   Future<Config> run() async {
@@ -192,6 +193,24 @@ class Migration {
     await _store.setVersion(currentVersion);
     return config;
   }
+}
+
+Config _updatePinkPreset(Config config) {
+  const previousPink = 0xFFFF2D55;
+  final theme = config.themeProps;
+  return config.copyWith(
+    themeProps: theme.copyWith(
+      primaryColor: theme.primaryColor == previousPink
+          ? defaultPrimaryColor
+          : theme.primaryColor,
+      primaryColors: [
+        ...{
+          for (final color in theme.primaryColors)
+            color == previousPink ? defaultPrimaryColor : color,
+        },
+      ],
+    ),
+  );
 }
 
 Config _resetThemeColors(Config config) => config.copyWith(
